@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学生募集データ再設計ポートフォリオ</title>
+<meta name="claude:search" content="専門学校の広報担当が、生成AIと協働してバラバラだった学生募集データを人単位でつなぎ、入力から分析までの運用を設計した事例をまとめた転職用ポートフォリオ。データの流れ図、課題と設計の手順、架空の数値による分析例、クリックで中身が開く成果物ギャラリーがある。白地に黒の建築図面のような落ち着いた見た目。ケーススタディ、職務経歴の補足資料。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#f1f1ee);--sub:light-dark(#55554f,#b4b4ad);--plane:light-dark(#d8d8d4,#2b2b29);--line:light-dark(#bdbdb7,#454541);--hi:#ffe600;--hi-ink:#111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Hanken Grotesk","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.15;margin:0}
+h2{font-size:clamp(26px,3.4vw,40px);margin-bottom:.4em}
+h3{font-size:19px;margin-bottom:.3em}
+p{margin:.4em 0 1em;max-width:70ch}
+a{color:inherit}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;gap:18px;align-items:center;padding:10px max(5vw,16px);max-width:none}
+.top b{white-space:nowrap;font-size:15px}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.nav a{flex:none;text-decoration:none;font-size:14px;padding:10px 10px;border-radius:6px;color:var(--sub)}
+.nav a:hover{background:var(--plane);color:var(--ink)}
+.flag{background:var(--hi);color:var(--hi-ink);font-size:14px;font-weight:500;padding:8px max(5vw,16px);text-align:center}
+</style>
+<div class="flag">掲載している人数・割合などの数値はすべて架空です。個人情報・実在の学校名・取引先名は含みません。</div>
+<header class="top"><div class="wrap">
+<b>Portfolio</b>
+<nav class="nav" aria-label="ページ内リンク">
+<a href="#overview">概要</a><a href="#before">課題</a><a href="#design">設計</a><a href="#model">データモデル</a><a href="#insight">分析例</a><a href="#works">成果物</a><a href="#how">進め方</a><a href="#skills">スキル</a>
+</nav>
+</div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(30px,3.6vw,44px);line-height:1.08;margin-bottom:.4em}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:22px}
+.kpis div{background:var(--bg);padding:14px}
+.kpis strong{display:block;font-size:clamp(20px,2.2vw,28px);white-space:nowrap;font-family:"Hanken Grotesk",sans-serif;line-height:1.1}
+.kpis span{font-size:13px;color:var(--sub)}
+.flow{background:var(--plane);border-radius:4px;padding:12px}
+.flow svg{width:100%;height:auto;display:block}
+.flow .n rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.flow .n{cursor:pointer}
+.flow .n:hover rect,.flow .n.on rect{fill:var(--hi);stroke:#111}
+.flow .n:hover text,.flow .n.on text{fill:#111}
+.flow text{fill:var(--ink);font:500 13px "Noto Sans JP",sans-serif}
+.flow .t{font-weight:700;font-size:14px}
+.flow .e{stroke:var(--ink);stroke-width:1.4;fill:none;marker-end:url(#ar)}
+.flow .lab{fill:var(--sub);font-size:11.5px}
+#flowinfo{margin-top:10px;background:var(--bg);border:1px solid var(--line);padding:12px 14px;min-height:76px;font-size:15px}
+#flowinfo b{display:block}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="overview"><div class="wrap hero">
+<div>
+<p class="note">ケーススタディ｜専門学校 広報（入職5か月目）</p>
+<h1>バラバラの募集データを、人ごとにつなぐ仕組みにした</h1>
+<p class="lede">ガイダンス・資料請求・オープンキャンパス・入学相談会・出願。5つの業務で別々に作られていた名簿を、1人1行でつながるデータに作り直し、入力のしかたから分析・運用まで設計しました。</p>
+<div class="kpis">
+<div><strong>60超→1</strong><span>開催回ごとのシートを1つの表に</span></div>
+<div><strong>5→1</strong><span>別々の名簿を1つのマスタで接続</span></div>
+<div><strong>月1回</strong><span>取り込みと見込みリストの更新</span></div>
+</div>
+</div>
+<figure class="flow" style="margin:0">
+<svg id="flowsvg" viewBox="0 0 640 380" role="img" aria-label="5つの現場データが名寄せを経て見込み管理表と分析につながる流れ図">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g style="color:var(--ink)">
+<path class="e" d="M176 40 C240 40 240 165 290 175"/>
+<path class="e" d="M176 110 C230 110 240 172 290 180"/>
+<path class="e" d="M176 180 L290 185"/>
+<path class="e" d="M176 250 C230 250 240 196 290 190"/>
+<path class="e" d="M176 320 C240 320 240 205 290 195"/>
+<path class="e" d="M410 175 C450 175 455 70 486 70"/>
+<path class="e" d="M410 190 L486 190"/>
+<path class="e" d="M410 205 C450 205 455 310 486 310"/>
+<path class="e" d="M560 230 C600 250 600 270 560 288" stroke-dasharray="4 4"/>
+</g>
+<text class="lab" x="196" y="20">月1回取り込み →</text>
+<text class="lab" x="598" y="256">電話の</text><text class="lab" x="598" y="270">結果</text>
+<g class="n" data-k="g" tabindex="0"><rect x="16" y="18" width="160" height="44" rx="6"/><text class="t" x="30" y="45">ガイダンス</text></g>
+<g class="n" data-k="r" tabindex="0"><rect x="16" y="88" width="160" height="44" rx="6"/><text class="t" x="30" y="115">資料請求</text></g>
+<g class="n" data-k="o" tabindex="0"><rect x="16" y="158" width="160" height="44" rx="6"/><text class="t" x="30" y="185">オープンキャンパス</text></g>
+<g class="n" data-k="s" tabindex="0"><rect x="16" y="228" width="160" height="44" rx="6"/><text class="t" x="30" y="255">入学相談会</text></g>
+<g class="n" data-k="a" tabindex="0"><rect x="16" y="298" width="160" height="44" rx="6"/><text class="t" x="30" y="325">出願</text></g>
+<g class="n" data-k="m" tabindex="0"><rect x="290" y="140" width="120" height="90" rx="6"/><text class="t" x="304" y="176">名寄せ</text><text x="304" y="198">同じ人を</text><text x="304" y="216">1人にまとめる</text></g>
+<g class="n" data-k="sum" tabindex="0"><rect x="486" y="46" width="140" height="48" rx="6"/><text class="t" x="500" y="75">まとめ・分析</text></g>
+<g class="n" data-k="p" tabindex="0"><rect x="486" y="166" width="140" height="60" rx="6"/><text class="t" x="500" y="192">見込み管理表</text><text x="500" y="212">1人1行・状況</text></g>
+<g class="n" data-k="f" tabindex="0"><rect x="486" y="286" width="140" height="48" rx="6"/><text class="t" x="500" y="315">フォローリスト</text></g>
+</svg>
+<div id="flowinfo" aria-live="polite"><b>図の箱をクリックすると説明が出ます</b>現場は自分の名簿に入力するだけ。人をつなぐのは分析側で行います。</div>
+</figure>
+</div></section>
+
+<style>
+.alt{background:var(--plane)}
+.probs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.probs div{background:var(--bg);padding:16px 18px;border-radius:4px}
+.probs h3{font-size:17px}
+.probs p{font-size:15px;margin:0;color:var(--sub)}
+</style>
+<section class="band alt" id="before"><div class="wrap">
+<h2>課題：入力の手間はかかっているのに、データとして使えなかった</h2>
+<p>名簿は毎回まじめに作られていました。ただ、どれも「その日の紙」としての作りで、あとから集計したり、同じ生徒を追いかけたりできない構造でした。</p>
+<div class="probs">
+<div><h3>開催回ごとにシートが分かれる</h3><p>1回ごとに新しいシート。年間で60を超え、通して数えるには手作業が必要でした。</p></div>
+<div><h3>セルの結合でフィルターが効かない</h3><p>見出しやグループの表示のために結合が多用され、並べ替え・絞り込みができませんでした。</p></div>
+<div><h3>ふりがなが実質ない</h3><p>フォネティック機能に頼っていたため、コピーや別のPCでの入力で読みが消えていました。</p></div>
+<div><h3>同じ情報の書き方がバラバラ</h3><p>「豊見城」「豊見城高校」、〇と○、付き添いを入学希望の欄に書く、など表記が揺れていました。</p></div>
+<div><h3>5つの業務が別々の名簿</h3><p>ガイダンスに来た子がOCに来たか、出願したか。人をつなぐキーがどこにもありませんでした。</p></div>
+<div><h3>紙とデータの二重管理</h3><p>当日の面談内容は紙のファイルにだけ残り、データ側と中身がずれていました。</p></div>
+</div>
+</div></section>
+
+<style>
+.steps{display:grid;gap:10px;margin-top:18px}
+.steps details{border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.steps summary{cursor:pointer;list-style:none;padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:baseline;min-height:44px}
+.steps summary::-webkit-details-marker{display:none}
+.steps summary i{font-style:normal;font-family:"Hanken Grotesk",sans-serif;font-weight:700;font-size:22px;color:var(--sub)}
+.steps summary b{font-size:18px}
+.steps summary em{font-style:normal;font-size:13px;color:var(--sub)}
+.steps details[open] summary em::after{content:"閉じる"}
+.steps details:not([open]) summary em::after{content:"開く"}
+.steps details[open]{border-color:var(--ink)}
+.steps .in{padding:0 18px 16px 18px}
+.steps ul{margin:.2em 0 0;padding-left:1.2em}
+.steps li{margin:.25em 0}
+</style>
+<section class="band" id="design"><div class="wrap">
+<h2>設計：入力・つなぐ・使う、の3段に分けた</h2>
+<p>一度に全部を作り直すのではなく、まず今あるデータをつなげて価値を見せ、その結果から逆算して入力の形を決めました。各項目はクリックで開きます。</p>
+<div class="steps" id="steps"></div>
+</div></section>
+
+<style>
+.model{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px;margin-top:18px;align-items:start}
+.ents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.ents button{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:12px 14px;text-align:left;cursor:pointer;min-height:44px}
+.ents button b{display:block;font-size:16px}
+.ents button span{font-size:13px;color:var(--sub)}
+.ents button[aria-pressed=true]{background:var(--hi);color:#111;border-color:#111}
+.ents button[aria-pressed=true] span{color:#333}
+#entinfo{background:var(--bg);border:1px solid var(--ink);border-radius:4px;padding:16px 18px}
+#entinfo h3{margin-bottom:.5em}
+.cols{display:flex;flex-wrap:wrap;gap:6px;margin:.4em 0 .8em}
+.cols code{font:13px "Noto Sans JP",sans-serif;background:var(--plane);padding:3px 8px;border-radius:3px}
+.cols code.k{background:var(--ink);color:var(--bg)}
+@media(max-width:860px){.model{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="model"><div class="wrap">
+<h2>データモデル：人のIDは分析側だけで振る</h2>
+<p>現場の名簿にIDの手入力を求めると、それが新しい入力ミスの元になります。現場は「氏名・ふりがな・学校名・電話番号・学年・日付」をそろえて入れるだけにし、同一人物の判定は分析側で行う設計にしました。表をクリックすると、持っている列とキー（黒）が出ます。</p>
+<div class="model">
+<div class="ents" id="ents"></div>
+<div id="entinfo" aria-live="polite"></div>
+</div>
+</div></section>
+
+<style>
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:4px;padding:18px 20px}
+.card h3{font-size:18px}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:14px}
+.bar .tr{background:var(--plane);height:22px;border-radius:0 4px 4px 0;position:relative}
+.bar .fl{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:0 4px 4px 0}
+.bar.hi .fl{background:var(--hi);outline:1px solid #111}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.bar[title]{cursor:default}
+.mx{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.mx th,.mx td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx td.h{background:var(--hi);color:#111;font-weight:700}
+.scroll{overflow-x:auto}
+</style>
+<section class="band" id="insight"><div class="wrap">
+<h2>分析例：ガイダンスの役目は「OCに来てもらうこと」</h2>
+<p>つないだデータから、勘ではなく数字で判断できるようになったことの例です。<strong>以下の数値はすべて架空</strong>で、実際の集計値とは異なります。傾向の見せ方だけを示しています。</p>
+<div class="ins">
+<div class="card"><h3>ガイダンスに来た3年生のその後</h3><p class="note">人数（架空）。ガイダンス→OC→出願→合格</p><div class="bars" id="b1"></div></div>
+<div class="card"><h3>OCに来たかどうかで出願率が変わる</h3><p class="note">ガイダンスに来た3年生の出願率（架空）</p><div class="bars" id="b2"></div></div>
+<div class="card"><h3>学科で「勝ちパターン」が違う</h3><p class="note">出願者が出願前に通った接点の割合（架空）</p><div class="scroll"><table class="mx" id="mx"></table></div></div>
+<div class="card"><h3>資料請求は媒体で出願率が大きく違う</h3><p class="note">請求者のうち出願した人の割合（架空）。媒体名は伏せています</p><div class="bars" id="b3"></div></div>
+</div>
+</div></section>
+
+<style>
+.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:18px}
+.works button{all:unset;box-sizing:border-box;cursor:pointer;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:18px;display:grid;gap:8px;min-height:44px}
+.works button:hover,.works button:focus-visible{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px var(--hi)}
+.works b{font-size:17px}
+.works span{font-size:14px;color:var(--sub)}
+.works small{font-size:13px;text-decoration:underline}
+.thumb{height:84px;border-radius:3px;background:var(--plane);display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:8px;overflow:hidden}
+.thumb i{background:var(--bg);border-radius:1px}
+.thumb i.d{background:var(--ink)}
+.thumb i.y{background:var(--hi)}
+dialog{border:0;border-radius:6px;padding:0;max-width:min(1100px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg)}
+.dh h3{margin:0}
+.dh button{background:var(--plane);border:0;border-radius:4px;padding:10px 16px;cursor:pointer;min-height:44px}
+.db{padding:16px 18px 22px;max-height:78vh;overflow:auto}
+.db ul{padding-left:1.2em;margin:.3em 0 1em}
+.sheet{border:1px solid var(--line);border-radius:3px;overflow-x:auto;margin:10px 0 14px;background:light-dark(#fff,#222220)}
+.sheet table{border-collapse:collapse;font-size:13px;white-space:nowrap;width:100%}
+.sheet th,.sheet td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+.sheet th{background:light-dark(#a5a5a5,#4a4a46);color:light-dark(#111,#f1f1ee);font-weight:700}
+.sheet td.a{background:light-dark(#f2f2f2,#2b2b29);color:var(--sub)}
+.sheet td.y{background:#ffe699;color:#111}
+.sheet td.p{background:#f8cbad;color:#111}
+.sheet td.b{background:#bdd7ee;color:#111}
+.sheet td.x{color:var(--sub);text-decoration:line-through}
+.sheet .ttl{font-size:17px;font-weight:700;padding:10px 8px;text-align:center;border:0}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:1px 6px;margin-left:6px;color:var(--sub)}
+</style>
+<section class="band alt" id="works"><div class="wrap">
+<h2>成果物：クリックで中身を見られます</h2>
+<p>実際に作ったファイルの構造を、架空のデータで再現した見本です。氏名・学校名・数値はすべて架空です。</p>
+<div class="works" id="works-grid"></div>
+</div></section>
+<dialog id="dlg" aria-labelledby="dlg-t"><div class="dh"><h3 id="dlg-t"></h3><button type="button" id="dlg-x">閉じる</button></div><div class="db" id="dlg-b"></div></dialog>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:10px}
+.how h3{font-size:18px}
+.how p{font-size:15px}
+.role{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:16px}
+.role div{background:var(--bg);padding:14px 16px}
+.role b{display:block;margin-bottom:4px}
+.role ul{margin:0;padding-left:1.2em;font-size:15px}
+.eps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:10px}
+.eps div{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:4px;padding:14px 16px}
+.eps b{display:block;font-size:16px;margin-bottom:4px}
+.eps p{font-size:14.5px;margin:0;color:var(--sub)}
+@media(max-width:600px){.role{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="how"><div class="wrap">
+<h2>進め方：業務の判断は自分、作業は生成AIと分担</h2>
+<p>実装には生成AI（Claude）を使いました。何を作るか・どう運用するかの判断と、現場の事情の反映は自分で行い、照合や数式・整形などの作業はAIと分担しています。</p>
+<div class="role">
+<div><b>自分が担ったこと</b><ul><li>課題の発見と、何を直すかの優先順位</li><li>現場の事情の反映（理美容は相談会が必須、調理・製菓は両方聞きたい子が多い、紙は1ページ12人前後が見やすい など）</li><li>運用ルールの決定（入力担当、月1回の取り込み、付き添いの扱い）</li><li>実際に紙で出して確かめる、現場での検証</li></ul></div>
+<div><b>AIと分担したこと</b><ul><li>5つのデータの照合（名寄せ）と要確認リストの作成</li><li>Excelの数式・入力規則・条件付き書式・印刷設定</li><li>集計表・まとめシートの作成と、元データとの突き合わせ</li><li>個人情報のダミー化と、漏れがないかの全セル検索</li></ul></div>
+</div>
+<div class="how">
+<div><h3>まずつないで、価値を見せる</h3><p>入力ルールを先に押し付けず、今ある汚いデータをつないで「OCに来た子は出願率が高い」と見せてから、そのために必要な列だけを入力に求めました。</p></div>
+<div><h3>今年度は形を変えず、列を足すだけ</h3><p>年度の途中で運用を変えると混乱するため、今年度は今の名簿に列を足すだけにし、4月に新しい入力シートへ切り替える計画にしました。</p></div>
+<div><h3>検証してから渡す</h3><p>集計の数字は元データから直接数えた値と照合し、印刷はダミーデータで改ページまで試してから使い始めました。</p></div>
+</div>
+<h3 style="margin-top:30px;font-size:22px">AIと作るときに、人が担ったところ</h3>
+<p>AIは速く正確に手を動かしてくれますが、現場の事情は知りません。実際にあった4つの場面です。</p>
+<div class="eps">
+<div><b>現場の知識で、分析の読み違いを正した</b><p>最初の分析では、理容科の出願者に「どこにも接点がない人」が多く出ました。「理美容は入学相談会が出願に必須」と伝えて相談会のデータを足したところ、全員が相談会を通っていたとわかりました。</p></div>
+<div><b>実物で確かめて、不具合を見つけた</b><p>名簿のグループの色が、Excelで開くと付いていませんでした。AI側の確認環境では表示されていたため見逃されていた不具合で、指摘したことで、同じ書き方をしていた5つのファイルをまとめて直せました。</p></div>
+<div><b>紙に出して、意図をすり合わせた</b><p>「1ページ20人も入らなくていい、12人でいい」という意図が、最初は「もっと詰め込みたい」と逆に伝わりました。実際に印刷して見比べながら直し、現場で見やすい大きさに落ち着きました。</p></div>
+<div><b>業務の事情を説明して、提案を現実に合わせた</b><p>備考から「駐車場利用」が消えたのを、AIは情報の欠落と指摘しました。実際は「駐車場の列がなかったので備考に書き、終わったら不要なので消していた」だけ。事情を伝えたうえで、駐車場の列を作って解決しました。</p></div>
+</div>
+</div></section>
+
+<style>
+.sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.sk div{background:var(--bg);border-radius:4px;padding:16px 18px}
+.sk h3{font-size:16px}
+.sk p{font-size:14px;margin:0;color:var(--sub)}
+.foot{border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+</style>
+<section class="band alt" id="skills"><div class="wrap">
+<h2>スキルと、次にやりたいこと</h2>
+<div class="sk">
+<div><h3>データ設計</h3><p>正規化（1行1件への作り直し）、キー設計、名寄せのルール作り、表記ゆれの統一、マスタの分け方</p></div>
+<div><h3>Excelによる業務設計</h3><p>テーブルと構造化参照、COUNTIFS・INDEX/MATCH、入力規則、条件付き書式、印刷範囲の自動化、入力シートの設計</p></div>
+<div><h3>運用設計</h3><p>現場の負担を増やさない入力ルール、取り込みの頻度、見込み管理と対応記録の回し方、属人化しない手順書</p></div>
+<div><h3>データの読み取り</h3><p>ファネル（接点→出願）の見方、学科別・媒体別の比較、数字の裏にある現場の事情の確認</p></div>
+<div><h3>個人情報への配慮</h3><p>外部共有用のダミー化、紙に出す情報の絞り込み、照合キーの扱い</p></div>
+<div><h3>生成AIの活用</h3><p>要件を言葉にしてAIに渡し、出てきたものを現場の目で検証して直すサイクル</p></div>
+</div>
+<p style="margin-top:22px">次は、こうしたデータの整理と業務の仕組みづくりを専門にできる仕事に就きたいと考えています。現場の言葉とデータの構造の両方がわかる立場で、組織の判断を支える仕組みを作っていきたいです。</p>
+</div></section>
+<footer class="band foot"><div class="wrap">このページの人数・割合などの数値と、見本の氏名・学校名・媒体名はすべて架空です。実在の個人や組織、実際の集計結果とは関係ありません。連絡先は応募書類に記載しています。</div></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* 流れ図 */
+const FLOW = {
+  g:['ガイダンス','高校や合同会場での説明会。来年度からは1人×1回＝1行の入力シートに。調理・製菓、理美容のように「両方聞きたい」も選べ、裏で学科ごとの興味に分けて記録します。'],
+  r:['資料請求','HP・業者媒体・電話など。業者経由は電話番号がないことも多いため、氏名＋ふりがな＋学校名で照合します。'],
+  o:['オープンキャンパス','マスタに入力し、当日の名簿はそこから印刷。参加区分（本人／付き添い／保護者のみ）とグループ（一緒に来た子）を列で持ちます。'],
+  s:['入学相談会','理容・美容は出願前に必須の面談。日付ごとのブロック形式の予約票を、1予約1行に整理しました。'],
+  a:['出願','広報で受け付けて入力している願書データ。同じ人の再出願は1人にまとめます。'],
+  m:['名寄せ','氏名（空白・異体字をそろえる）＋学校、氏名＋電話番号、ふりがな＋学校のどれかが一致したら同じ人。1字違いは学校と学年も見て「要確認」にします。'],
+  sum:['まとめ・分析','ふだんはこの1枚だけ見ればよい「まとめ」シート。ルート別の出願率、学科別、媒体別などが自動で更新されます。'],
+  p:['見込み管理表','1人1行で、状況（検討中／他校決定／進路変更など）・日付・理由を記録。付き添いや進路変更はリストから外すだけで、記録は消しません。'],
+  f:['フォローリスト','未出願の人を「相談会に参加＞OCに参加＞OC欠席＞資料請求のみ」の優先度で並べ、電話の結果を書き戻して毎月作り直します。']
+};
+const fi = $('#flowinfo');
+document.querySelectorAll('.flow .n').forEach(n => {
+  const show = () => {
+    document.querySelectorAll('.flow .n').forEach(x => x.classList.remove('on'));
+    n.classList.add('on');
+    const [t, d] = FLOW[n.dataset.k];
+    fi.innerHTML = '<b>' + esc(t) + '</b>' + esc(d);
+  };
+  n.addEventListener('click', show);
+  n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } });
+});
+
+/* 設計ステップ */
+const STEPS = [
+  ['正規化：開催回ごとのシートを1つの表に','60を超えるシートを読み取り、1行＝1人×1ブースの着席記録にまとめました。',
+   ['シート名の日付と受付日が食い違う回は、受付日を採用して要確認に記録','会場名・高校名・学科名の表記ゆれを統一（例：「コンベンション」「宜野湾ｺﾝﾍﾞﾝｼｮﾝ」→ 1つの会場名）','開催回・参加者・学校・学科の各マスタを作り、IDでつなぐ']],
+  ['名寄せ：5つの名簿を人単位でつなぐ','ガイダンス・資料請求・OC・入学相談会・出願を、同じ人ごとにひもづけました。',
+   ['照合ルール：氏名＋学校／氏名＋電話番号／ふりがな＋学校','「1字違い＋同じ学校・学年」は同一人物候補として要確認リストへ','照合結果の確からしさを、OC申込方法の「ガイダンス」記載がすべてひもづくかで検証']],
+  ['入力設計：誰でも同じ形で入れられるように','来年度用の入力シートと、OC名簿のひな形を作りました。',
+   ['プルダウンで表記ゆれをなくす（学校名、学科、学年、参加区分など）','ふりがなを独立したセルに。ひらがな以外が混ざると赤く表示','No・科別・人数・タイトルの日付は自動。キャンセルは行を動かさず選ぶだけ','マスタと同じ列順の「貼り付け用エリア」で、今年度の名簿もコピー1回で移せる']],
+  ['印刷と入力の分離：紙は出力するもの','OCの当日名簿は、マスタから開催回を選んで印刷する形にしました。',
+   ['結合セルを使わず「選択範囲内で中央」で同じ見た目に','A4横・1ページ12人前後。現場で実際に印刷して文字の大きさを確認','当日わかったことは「当日メモ」に。申込時の「備考」を上書きしない']],
+  ['分析：まとめシート1枚で判断できるように','ふだん見るのは1枚だけ、詳しく見たいときだけ分析シートへ、という構成にしました。',
+   ['ガイダンス→OC→出願→合格のファネル','出願者が出願前に通った接点（資料請求・ガイダンス・OC・相談会）','学科別・媒体別・会場別・高校別の比較','相談会に来たのに未出願の人などの「すぐ動けること」']],
+  ['運用設計：現場マスタ→共通マスタ→分析','業務ごとのマスタは担当がそれぞれ入力し、月1回、分析側で取り込んでつなぐ運用を決めました。',
+   ['どのマスタにも同じ「つなぐ列」を持たせる','学校名・学科の選択肢は全マスタで共通の表から引く','今年度は列を足すだけ、4月に新しい入力シートへ切り替え']]
+];
+$('#steps').innerHTML = STEPS.map((s, i) =>
+  '<details' + (i === 0 ? ' open' : '') + '><summary><i>' + (i + 1) + '</i><b>' + esc(s[0]) + '</b><em></em></summary><div class="in"><p>' + esc(s[1]) + '</p><ul>' +
+  s[2].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></details>').join('');
+
+/* データモデル */
+const ENTS = [
+  ['参加者マスタ','ガイダンスに来た人（1人1行）',['参加者ID','氏名','ふりがな','出身校','学年','卒業予定年度','初回参加日','OC参加回数','出願数'],['参加者ID'],'名寄せの結果。卒業予定年度を持つので、学年が上がっても来年度の名簿とつながります。'],
+  ['着席記録','ガイダンスの元データ',['着席ID','開催回ID','参加者ID','志望学科','出身校','説明担当','元シート'],['着席ID','開催回ID','参加者ID'],'元のシート名と行番号も残し、いつでも原本に戻れるようにしています。'],
+  ['開催回マスタ','ガイダンスの開催回',['開催回ID','開催日','会場名','会場区分（合同／校内）','全体動員数'],['開催回ID'],'会場名の表記を統一し、合同会場と校内ガイダンスを区別。'],
+  ['OCデータ','オープンキャンパスの申込',['開催回','開催日','出欠','氏名','ふりがな','学校名','参加区分','グループ','備考','当日メモ','照合キー'],['照合キー'],'照合キー＝ふりがな＋学校名。名簿の印刷はここから行います。'],
+  ['資料請求','1請求＝1行',['請求ID','請求日','媒体','氏名','ふりがな','学校名','請求者ID','参加者ID','出願者ID'],['請求ID','請求者ID'],'3学科まとめての請求は請求者IDで1人にまとめます。'],
+  ['入学相談会','1予約＝1行',['相談会ID','相談会日','出欠','氏名','学校名','連絡先','出願者ID'],['相談会ID'],'未出願の参加者は自動で色が付き、声かけリストになります。'],
+  ['出願者','出願した人（1人1行）',['出願者ID','氏名','かな','出身学校','初回出願日','出願前の接点','合格'],['出願者ID'],'「出願前に」通った接点だけを数え、ルートを判定します。'],
+  ['見込み管理表','未出願の人の状況',['人','優先度','参加区分','状況','日付','理由','担当'],['人'],'電話の結果を書き戻し、毎月のリスト作り直しで引き継ぎます。']
+];
+const showEnt = i => {
+  const e = ENTS[i];
+  document.querySelectorAll('#ents button').forEach((b, j) => b.setAttribute('aria-pressed', j === i ? 'true' : 'false'));
+  $('#entinfo').innerHTML = '<h3>' + esc(e[0]) + '</h3><div class="cols">' +
+    e[2].map(c => '<code class="' + (e[3].includes(c) ? 'k' : '') + '">' + esc(c) + '</code>').join('') +
+    '</div><p style="margin:0;font-size:15px">' + esc(e[4]) + '</p>';
+};
+$('#ents').innerHTML = ENTS.map((e, i) => '<button type="button" data-i="' + i + '" aria-pressed="false"><b>' + esc(e[0]) + '</b><span>' + esc(e[1]) + '</span></button>').join('');
+$('#ents').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) showEnt(+b.dataset.i); });
+showEnt(0);
+
+/* 分析例（架空） */
+const bars = (el, rows, max, unit) => {
+  $(el).innerHTML = rows.map(r => {
+    const w = Math.max(0.5, r[1] / max * 100);
+    return '<div class="bar' + (r[2] ? ' hi' : '') + '" title="' + esc(r[0] + '：' + r[1] + unit) + '"><span>' + esc(r[0]) + '</span><span class="tr"><span class="fl" style="width:' + w + '%"></span></span><span class="v">' + r[1] + unit + '</span></div>';
+  }).join('');
+};
+bars('#b1', [['ガイダンス', 300], ['OCに参加', 66, 1], ['出願', 30], ['合格', 27]], 300, '人');
+bars('#b2', [['OCに参加した', 41, 1], ['OCに来なかった', 1.3]], 50, '%');
+bars('#b3', [['HP', 11, 1], ['業者媒体A', 0.8], ['業者媒体B', 1.5], ['業者媒体C', 0]], 12, '%');
+const MX = [['歯科', 95, 0, 30, 12], ['製菓', 92, 0, 25, 20], ['調理', 90, 0, 28, 15], ['理容', 55, 100, 20, 10], ['美容', 48, 95, 50, 8]];
+$('#mx').innerHTML = '<thead><tr><th>学科</th><th>OC</th><th>相談会</th><th>資料請求</th><th>ガイダンス</th></tr></thead><tbody>' +
+  MX.map(r => '<tr><td>' + r[0] + '</td>' + r.slice(1).map(v => '<td class="' + (v >= 90 ? 'h' : '') + '">' + (v ? v + '%' : '—') + '</td>').join('') + '</tr>').join('') + '</tbody>';
+
+/* 成果物 */
+const T = (head, rows) => '<div class="sheet"><table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+  rows.map(r => '<tr>' + r.map(c => Array.isArray(c) ? '<td class="' + c[1] + '">' + esc(c[0]) + '</td>' : '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+const WORKS = [
+  ['分析用マスタ「まとめ」','5つのデータをつないだ分析ファイルの表紙。ふだんはこの1枚だけ見ればよい構成。','dddyyd',
+   () => '<p>17シートの分析ファイルのうち、ふだん見るのはこの1枚です。各ブロックから詳しい分析シートに飛べます。数値は架空です。</p>' +
+   T(['項目', '人数・件数', 'メモ'], [['ガイダンスに来た人', '1,240', '同じ人の複数回参加は1人'], ['資料請求した人', '680', '3学科まとめて請求しても1人'], ['OCに参加した人', '310', ''], ['入学相談会に参加', '120', '理容・美容は出願に必須'], ['出願した人', '150', '再出願は1人'], ['合格した人', '135', '']]) +
+   T(['出願学科', '出願者', 'OC', '入学相談会', '資料請求', 'ガイダンス'], [['理容本科', '52', '55%', ['100%', 'y'], '20%', '10%'], ['歯科衛生士科', '30', ['95%', 'y'], '—', '30%', '12%'], ['製菓衛生師科', '28', ['92%', 'y'], '—', '25%', '20%']]) +
+   '<h3>設計のポイント</h3><ul><li>数字はすべて元データからの数式で自動計算。データを直せばまとめも変わる</li><li>タブを色で3分類（読む／確認する／データ）、作業用の列とシートは折りたたみ・非表示</li><li>集計の数字は元データから直接数えた値とすべて照合して確認</li></ul>'],
+  ['ガイダンス入力シート','来年度から、開催回ごとのシートをやめて1枚の表に行を足していく形に。','ydyddd',
+   () => '<p>紺の見出しが入力する列、灰色は自動で入る列です。氏名・数値は架空です。</p>' +
+   T(['開催回ID', '氏名', 'ふりがな', '学年', '高校名', '志望学科', '2つ目の志望', '開催日', '会場名', '興味_調理', '興味_製菓', '迷い', '入力チェック'],
+     [['G2027-001', '佐藤　紬', 'さとう　つむぎ', '3', 'A高校', '調理・製菓', '', ['2027/04/20', 'a'], ['B市コンベンション', 'a'], ['1', 'a'], ['1', 'a'], ['調理・製菓', 'a'], ['OK', 'a']],
+      ['G2027-001', '鈴木　奏太', 'すずき　そうた', '2', 'B高校', '歯科', '調理', ['2027/04/20', 'a'], ['B市コンベンション', 'a'], ['1', 'a'], ['0', 'a'], ['', 'a'], ['OK', 'a']],
+      ['G2027-002', '高橋　彩', ['タカハシ　アヤ', 'p'], '1', 'C高校', '理美容', '', ['2027/05/08', 'a'], ['C高校', 'a'], ['0', 'a'], ['0', 'a'], ['理美容', 'a'], ['OK', 'a']]]) +
+   '<h3>設計のポイント</h3><ul><li>「調理・製菓」「理美容」と選べるが、裏では学科ごとの興味に1/0で分けて記録。集計は今まで通り学科別にできる</li><li>ふりがなは独立したセル。入力欄は自動でひらがなモード、カタカナなどが混ざると赤くなる（上の3行目）</li><li>開催回はプルダウンで選ぶだけで、開催日・会場名が自動で入る</li><li>同じ回への二重登録や抜けを「入力チェック」列が知らせる</li></ul>'],
+  ['オープンキャンパス名簿（印刷用）','当日の受付で使う紙の名簿。マスタから開催回を選ぶと自動で出る。','dyyddb',
+   () => '<p>A4横・1ページ12人前後。氏名・学校名は架空です。</p>' +
+   '<div class="sheet"><table><tr><td class="ttl" colspan="12">1/23(土) オープンキャンパス参加者名簿（調理・製菓）</td></tr></table></div>' +
+   T(['入学希望', '事前連絡', '出欠', 'No', '科別', '氏名', 'ふりがな', '学校名', '希望学科', '学年', '参加区分', 'グループ', '備考', '当日メモ'],
+     [['', '○', '', '1', '1', ['中村　陽向', 'p'], 'なかむら　ひなた', 'D高校', '製菓', '1', '本人', ['中村', 'p'], '体験メニュー確認希望', ''],
+      ['', '○', '', '2', '2', ['小林　結衣', 'p'], 'こばやし　ゆい', 'D高校', '製菓', '1', ['付き添い', 'y'], ['中村', 'p'], '中村 陽向さんより申込', ''],
+      ['○', '○', '', '3', '1', '加藤　蓮', 'かとう　れん', 'E高校', '調理', '3', '本人', '', 'LINE登録希望', ''],
+      [['', 'x'], ['○', 'x'], ['キャンセル', 'x'], ['', 'x'], ['', 'x'], ['吉田　葵', 'x'], ['よしだ　あおい', 'x'], ['F高校', 'x'], ['調理', 'x'], ['2', 'x'], ['本人', 'x'], ['', 'x'], ['日程変更のため', 'x'], ['', 'x']]]) +
+   '<h3>設計のポイント</h3><ul><li>タイトルと日付は開催日を1か所入れるだけで自動。毎回の手直しが不要に</li><li>結合セルを使わないので、データとしてもフィルター・並べ替えができる</li><li>一緒に来た子は同じグループ名で同じ色に。付き添いは黄色</li><li>キャンセルは行を動かさず選ぶだけ。灰色の取り消し線になり、No・人数から自動で外れる</li><li>当日メモは空欄で印刷され、手書きしたものをあとでデータに入れる</li></ul>'],
+  ['未出願フォローリスト','接点があってまだ出願していない人を、温度感の高い順に並べた電話リスト。','yyddda',
+   () => '<p>資料請求・OC・入学相談会の記録を1人1行にまとめ、出願データと照合して未出願の人だけを抽出。氏名は架空です。</p>' +
+   T(['優先度', '氏名', '学校', '学年', '希望学科', '接点の履歴', '参加区分', '連絡日', '結果'],
+     [[['A 相談会に参加', 'p'], '山田　湊', 'G高校', '3', '理容', '6/10 資料請求 → 7/26 OC参加 → 9/5 入学相談会', '本人', '', ''],
+      [['B OCに参加', 'p'], '井上　芽依', 'H高校', '3', '製菓', '8/28 OC参加', '本人', '12/26', '検討中'],
+      [['C OCに申込・欠席', 'y'], '木村　樹', 'A高校', '3', '歯科', '11/7 OC（申込・欠席）', '本人', '', ''],
+      ['D 資料請求のみ', '林　凛', 'B高校', '3', '美容', '10/2 資料請求（HP）', '本人', '', ''],
+      [['B OCに参加', 'x'], ['清水　悠真', 'x'], ['C高校', 'x'], ['3', 'x'], ['調理', 'x'], ['7/26 OC参加', 'x'], ['付き添い', 'x'], ['', 'x'], ['', 'x']]]) +
+   '<h3>設計のポイント</h3><ul><li>優先度は「どこまで来てくれたか」で決める（相談会＞OC参加＞OC欠席＞資料請求のみ）</li><li>付き添いや進路変更は灰色にしてリストから外すが、記録は消さない</li><li>高1・高2は別シートにして、来年度の見込みとして残す</li></ul>'],
+  ['運用の全体像（ホワイトボード）','どのデータを誰がいつ入力し、どこでつなぎ、何に使うかの設計図。','dadyda',
+   () => '<p>現場の各マスタ→月1回の取り込み→名寄せ→見込み管理表・まとめ、という流れと、まだ決めることを1枚にまとめたものです。このページ上部の流れ図がその要約です。</p>' +
+   T(['段階', '中身', '担当・頻度'], [['① 現場で入力', 'ガイダンス・資料請求・OC・入学相談会・出願の各マスタ', '広報2人・随時'], ['② 分析ファイル', '名寄せ（人のIDはここで振る）、見込み管理表', '月1回取り込み'], ['③ 使うもの', 'まとめ、未出願フォローリスト、来年度の見込み', '毎月作り直し'], ['切り替え', '今年度は列を足すだけ → 4月に入力シートへ', '年度の頭で一斉に']]) +
+   '<h3>決めた共通ルール</h3><ul><li>どのマスタにも：氏名・ふりがな・学校名・学年・日付。電話番号はわかれば</li><li>OC・相談会・ガイダンス・見込みリストに「参加区分」（本人／付き添い／保護者のみ）</li><li>一緒に申し込んだ子は「グループ」に同じ名字</li><li>人をつなぐIDは分析ファイルだけで振る</li></ul>'],
+  ['個人情報のダミー化','外部に構造を見せるための、氏名・学校名などを架空に置き換えたファイル。','ddaayd',
+   () => '<p>同じ人には同じダミー名を当てることで、データのつながりや回数の計算を壊さずに個人情報だけを取り除きました。</p>' +
+   T(['項目', '置き換え方'], [['氏名・ふりがな', '架空の名前。同じ人はどのシートでも同じ名前'], ['学校名', 'A高校・B高校…（複数会場の学校はキャンパスA・Bで区別）'], ['連絡先・住所', '実在しない番号・住所'], ['担当者名・媒体名', '担当A〜、業者媒体A〜'], ['1字違いの組', 'ダミー名でも1字違いにして、要確認リストの意味を保つ']]) +
+   '<h3>確認したこと</h3><ul><li>元の氏名・ふりがな・電話番号・名字が、全シートのどこにも残っていないことを全セル検索で確認</li><li>集計の数字がダミー化の前後で一致すること（仕組みが壊れていないこと）を確認</li></ul>']
+];
+$('#works-grid').innerHTML = WORKS.map((w, i) =>
+  '<button type="button" data-i="' + i + '"><span class="thumb" aria-hidden="true">' + w[2].split('').concat(w[2].split('')).map(c => '<i class="' + c + '"></i>').join('') + '</span><b>' + esc(w[0]) + '</b><span>' + esc(w[1]) + '</span><small>中身を見る</small></button>').join('');
+const dlg = $('#dlg');
+let lastBtn = null;
+$('#works-grid').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const w = WORKS[+b.dataset.i];
+  lastBtn = b;
+  $('#dlg-t').textContent = w[0];
+  $('#dlg-b').innerHTML = w[3]() + '<p class="note">見本の氏名・学校名・数値はすべて架空です。</p>';
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+});
+$('#dlg-x').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => { if (lastBtn) lastBtn.focus(); });
+}
+</script>
+</body>
+</html>
